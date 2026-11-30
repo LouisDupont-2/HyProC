@@ -5,6 +5,8 @@ from tkinter import messagebox, ttk
 
 import periodictable
 
+from .simulation_io import validate_physics
+
 
 class ReactionDialog(tk.Toplevel):
     def __init__(self, parent, settings_path: str):
@@ -27,6 +29,8 @@ class ReactionDialog(tk.Toplevel):
                 key: str(resonance[key]) for key in ("E_R", "Gamma", "Sigma")
             }
             self._resonance_values["Off-resonance"] = str(resonance.get("Off-resonance", 0.0))
+            self._resonance_values["strength"] = str(resonance.get("strength", ""))
+            self.input_mode = tk.StringVar(self, value=resonance.get("input_mode", "peak"))
         except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
             messagebox.showerror("Reaction settings", f"Could not load reaction settings:\n\n{exc}", parent=self)
             self.destroy()
@@ -56,12 +60,20 @@ class ReactionDialog(tk.Toplevel):
         )
         resonance_frame.grid(row=1, column=0, padx=12, pady=6, sticky="ew")
         resonance_fields = (
-            ("E_R", "Resonance energy E_R (keV)", self._resonance_values["E_R"]),
-            ("Gamma", "Resonance width Gamma_R (keV)", self._resonance_values["Gamma"]),
+            ("E_R", "Resonance energy E_R (keV, lab)", self._resonance_values["E_R"]),
+            ("Gamma", "Resonance width Gamma_R (keV, lab)", self._resonance_values["Gamma"]),
             ("Sigma", "Peak cross section Sigma_R (barn)", self._resonance_values["Sigma"]),
+            ("strength", "Resonance strength (eV, CM)", self._resonance_values["strength"]),
             ("Off-resonance", "Off-resonance cross section (barn)", self._resonance_values["Off-resonance"]),
         )
         self._add_fields(resonance_frame, resonance_fields, start_row=1)
+        choices = ttk.Frame(resonance_frame)
+        choices.grid(row=6, column=0, columnspan=2, sticky="w", padx=10)
+        ttk.Radiobutton(choices, text="Use peak cross section", variable=self.input_mode, value="peak", command=self._update_mode).pack(side="left")
+        ttk.Radiobutton(choices, text="Use resonance strength", variable=self.input_mode, value="strength", command=self._update_mode).pack(side="left")
+        for key in ("Z1", "A1", "Z2", "A2", "E_R", "Gamma", "strength", "Off-resonance"):
+            self.entries[key].bind("<KeyRelease>", self._update_peak)
+        self._update_mode()
 
         buttons = ttk.Frame(self)
         buttons.grid(row=2, column=0, padx=12, pady=(6, 12))
@@ -88,6 +100,28 @@ class ReactionDialog(tk.Toplevel):
         y = parent.winfo_y() + (parent.winfo_height() // 2) - (self.winfo_height() // 2)
         self.geometry(f"+{x}+{y}")
 
+    def _update_mode(self)->None:
+        strength_mode = self.input_mode.get() == "strength"
+        self.entries["Sigma"].configure(state="disabled" if strength_mode else "normal")
+        self.entries["strength"].configure(state="normal" if strength_mode else "disabled")
+        self._update_peak()
+
+    def _update_peak(self, event=None)->None:
+        if self.input_mode.get() != "strength":
+            return
+        try:
+            reaction = {key: self.entries[key].get().strip() for key in ("Z1", "A1", "Z2", "A2")}
+            resonance = {key: self.entries[key].get().strip() for key in ("E_R", "Gamma", "strength", "Off-resonance")}
+            resonance["input_mode"] = "strength"
+            peak = f'{validate_physics(reaction, resonance)[1]["Sigma"]:.6g}'
+        except (ValueError, KeyError, TypeError, ArithmeticError):
+            peak = ""
+        entry = self.entries["Sigma"]
+        entry.configure(state="normal")
+        entry.delete(0, tk.END)
+        entry.insert(0, peak)
+        entry.configure(state="disabled")
+
     def save_settings(self)->None:
         try:
             reaction_values = {
@@ -102,16 +136,11 @@ class ReactionDialog(tk.Toplevel):
                 if isotope.mass is None or not math.isfinite(float(isotope.mass)):
                     raise ValueError(f"No isotope mass is available for {z_key}={z_value}, {a_key}={a_value}.")
 
-            resonance_values = {}
-            for key in ("E_R", "Gamma", "Sigma", "Off-resonance"):
-                value = float(self.entries[key].get().strip())
-                if not math.isfinite(value):
-                    raise ValueError(f"{key} must be a finite number.")
-                resonance_values[key] = value
-            if resonance_values["E_R"] <= 0 or resonance_values["Gamma"] <= 0 or resonance_values["Sigma"] <= 0:
-                raise ValueError("E_R, Gamma, and Sigma must be greater than zero.")
-            if resonance_values["Off-resonance"] < 0:
-                raise ValueError("Off-resonance must be nonnegative.")
+            mode = self.input_mode.get()
+            active = "strength" if mode == "strength" else "Sigma"
+            resonance_input = {key: self.entries[key].get().strip() for key in ("E_R", "Gamma", active, "Off-resonance")}
+            resonance_input["input_mode"] = mode
+            _, resonance_values = validate_physics(reaction_values, resonance_input)
 
             self.settings["reaction"].update({key: str(value) for key, value in reaction_values.items()})
             self.settings["resonance"].update(resonance_values)

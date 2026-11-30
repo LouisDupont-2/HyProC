@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile
 
 import numpy as np
 import periodictable
+from scipy import constants
 
 from .class_models import Layer, Target
 
@@ -56,10 +57,20 @@ def make_target(data: dict) -> Target:
     return target
 
 
+def peak_from_strength(energy: float, width: float, strength: float, projectile_mass: float, target_mass: float) -> float:
+    """Return the peak in barns from lab-frame keV and CM strength in eV."""
+    frame_factor = target_mass / (projectile_mass + target_mass)
+    reduced_mass = projectile_mass * target_mass / (projectile_mass + target_mass) * constants.atomic_mass
+    energy_cm_j = energy * frame_factor * 1000 * constants.electron_volt
+    width_cm_ev = width * frame_factor * 1000
+    reduced_wavelength_squared = constants.hbar**2 / (2 * reduced_mass * energy_cm_j)
+    return 4 * np.pi * reduced_wavelength_squared * strength / width_cm_ev / 1e-28
+
+
 def validate_physics(
     reaction: object,
     resonance: object,
-)->tuple[dict[str, str], dict[str, float]]:
+)->tuple[dict[str, str], dict]:
     if not isinstance(reaction, dict) or not isinstance(resonance, dict):
         raise ValueError("Saved reaction and resonance settings must be JSON objects.")
 
@@ -85,8 +96,11 @@ def validate_physics(
         if isotope_mass is None or not np.isfinite(float(isotope_mass)):
             raise ValueError(f"No isotope mass is available for {z_key}={z_value}, {a_key}={a_value}.")
 
-    resonance_values: dict[str, float] = {}
-    for key in ("E_R", "Gamma", "Sigma"):
+    mode = resonance.get("input_mode", "peak")
+    if mode not in ("peak", "strength"):
+        raise ValueError("Resonance input mode must be peak or strength.")
+    resonance_values = {"input_mode": mode}
+    for key in ("E_R", "Gamma", "Sigma" if mode == "peak" else "strength"):
         try:
             value = float(resonance[key])
         except (KeyError, TypeError, ValueError, OverflowError) as exc:
@@ -94,6 +108,16 @@ def validate_physics(
         if not np.isfinite(value) or value <= 0:
             raise ValueError(f"Saved resonance value {key} must be finite and greater than zero.")
         resonance_values[key] = value
+    if mode == "strength":
+        m1 = periodictable.elements[int(reaction_values["Z1"])][int(reaction_values["A1"])].mass
+        m2 = periodictable.elements[int(reaction_values["Z2"])][int(reaction_values["A2"])].mass
+        try:
+            sigma = peak_from_strength(resonance_values["E_R"], resonance_values["Gamma"], resonance_values["strength"], m1, m2)
+        except (ArithmeticError, OverflowError) as exc:
+            raise ValueError("Resonance strength produces an invalid peak cross section.") from exc
+        if not np.isfinite(sigma) or sigma <= 0:
+            raise ValueError("Resonance strength produces an invalid peak cross section.")
+        resonance_values["Sigma"] = float(sigma)
     try:
         baseline = float(resonance.get("Off-resonance", 0.0))
     except (TypeError, ValueError, OverflowError) as exc:

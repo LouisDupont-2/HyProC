@@ -88,7 +88,7 @@ If you installed HyProC in `.venv` and haven’t activated it, replace ``hyproc`
 
 ## Basic workflow
 
-1. Open **Reaction** and define the projectile/target atomic number and mass number, as well as the resonance parameters of your measurement (energy, width and peak cross-section).
+1. Open **Reaction** and define the projectile and target atomic and mass numbers, the laboratory-frame resonance energy and width, and either the peak cross section or the centre-of-mass resonance strength. In strength mode the calculated peak cross section is displayed.
 2. Create or load the layered target.
 3. Create or load a standard and enter its measured yield, or enter a manual
    K factor.
