@@ -1,0 +1,61 @@
+{
+  "session_id": "2026-11-30__resonance-strength-input",
+  "feature_name": "resonance strength input",
+  "scratch_dir": ".scratch/tests/2026-11-30__resonance-strength-input",
+  "created_at": "2026-11-30T16:14:14.134Z",
+  "template_version": 2,
+  "history": [
+    {
+      "at": "2026-11-30T16:14:14.134Z",
+      "event": "session_started",
+      "phase": "grill",
+      "files": [
+        "01-grill/resume.md"
+      ]
+    },
+    {
+      "at": "2026-11-30T16:20:13.463Z",
+      "event": "grill_written",
+      "phase": "plan-not-started",
+      "files": [
+        "01-grill/resume.md"
+      ]
+    },
+    {
+      "at": "2026-11-30T16:20:16.713Z",
+      "event": "plan_started",
+      "phase": "plan",
+      "files": [
+        "02-plan/plan.md"
+      ]
+    },
+    {
+      "at": "2026-11-30T16:21:22.700Z",
+      "event": "branch_created",
+      "phase": "plan",
+      "detail": {
+        "branch": "feat/codex-resonance-strength-input",
+        "base": "main"
+      }
+    },
+    {
+      "at": "2026-11-30T16:21:22.718Z",
+      "event": "plan_written",
+      "phase": "ship",
+      "files": [
+        "02-plan/plan.md",
+        "02-plan/tickets/01-resonance-strength.md"
+      ],
+      "detail": {
+        "tickets": 1
+      }
+    }
+  ],
+  "current_phase": "ship",
+  "git": {
+    "branch": "feat/codex-resonance-strength-input",
+    "base_branch": "main",
+    "branch_created_at": "2026-11-30T16:21:22.700Z",
+    "pr_url": null
+  }
+}
