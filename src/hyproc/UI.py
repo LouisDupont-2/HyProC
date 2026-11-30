@@ -71,6 +71,7 @@ class GUI_App(tk.Tk):
 
         UI_geometry.create_widgets(self)
         self.canvas1.mpl_connect("button_press_event", self.on_chi_history_click)
+        self.canvas.mpl_connect("button_press_event", self.on_exc_legend_click)
         self.reload_reaction_settings()
         self._initialize_standard_controls()
         self.refresh_layer_list()
@@ -260,6 +261,31 @@ class GUI_App(tk.Tk):
             return None
         return min_energy, max_energy
 
+    def on_exc_legend_click(self, event)->None:
+        legend = self.ax0.get_legend()
+        if (legend is None or event.button != 1 or event.x is None or event.y is None
+                or getattr(getattr(self, "toolbar", None), "mode", "")):
+            return
+        renderer = self.canvas.get_renderer()
+        bbox = legend.get_window_extent(renderer)
+        padding = 5 * self.figure0.dpi / 72
+        if not (bbox.x0 - padding <= event.x <= bbox.x1 + padding
+                and bbox.y0 - padding <= event.y <= bbox.y1 + padding):
+            return
+        texts = legend.get_texts()
+        if not texts:
+            return
+        text = min(texts, key=lambda item: abs(
+            event.y - (item.get_window_extent(renderer).y0 + item.get_window_extent(renderer).y1) / 2
+        ))
+        label = text.get_text()
+        visible = not self._exc_curve_visibility.get(label, True)
+        self._exc_curve_visibility[label] = visible
+        for artist in self._exc_curve_artists[label]:
+            artist.set_visible(visible)
+        text.set_alpha(1.0 if visible else 0.25)
+        self.canvas.draw_idle()
+
     def update_exc_plot(self, event=None, preserve_view: bool = True)->None:
         has_existing_curve = bool(getattr(self, "exp_energy", [])) or bool(getattr(self, "sim_energy", []))
         preserve_view = preserve_view and has_existing_curve
@@ -283,15 +309,26 @@ class GUI_App(tk.Tk):
             len(self.sim_energy) > 0 and len(self.sim_curve) > 0
         )
         
+        if not hasattr(self, "_exc_curve_visibility"):
+            self._exc_curve_visibility = {}
+        self._exc_curve_artists = {}
         if check1:
-            self.ax0.scatter(self.exp_energy, self.ec_yield, label='Exp', marker='.', color='tab:blue')
-            self.ax0.errorbar(self.exp_energy, self.ec_yield, self.ec_yErr, fmt='none', color='tab:blue')
+            points = self.ax0.scatter(self.exp_energy, self.ec_yield, label='Exp', marker='.', color='tab:blue')
+            errorbars = self.ax0.errorbar(self.exp_energy, self.ec_yield, self.ec_yErr, fmt='none', color='tab:blue')
+            self._exc_curve_artists['Exp'] = [points, *errorbars.lines[1], *errorbars.lines[2]]
         
         if check2:
             marker = '.' if self.sim_markers_bool.get() else None
-            self.ax0.plot(self.sim_energy, self.sim_curve, label='Sim', linestyle='--', marker=marker, color='tab:orange')
+            self._exc_curve_artists['Sim'] = self.ax0.plot(self.sim_energy, self.sim_curve, label='Sim', linestyle='--', marker=marker, color='tab:orange')
 
         legend = self.ax0.legend(loc='best') if check1 or check2 else None
+        for label, artists in self._exc_curve_artists.items():
+            visible = self._exc_curve_visibility.get(label, True)
+            for artist in artists:
+                artist.set_visible(visible)
+        if legend is not None:
+            for text in legend.get_texts():
+                text.set_alpha(1.0 if self._exc_curve_visibility.get(text.get_text(), True) else 0.25)
         
         self.ax0.set_xlabel("Energy (keV)")
         self.ax0.set_ylabel("Yield (Count/µC)")
