@@ -113,7 +113,7 @@ Target \& Std:
 Reaction:
 \vspace{-\parskip}
 \begin{itemize}
-    \item Reaction settings: Opens a dialog for projectile and target atomic and mass numbers ($Z_1$, $A_1$, $Z_2$, $A_2$), resonance energy, width, and Lorentzian peak cross section ($E_R$, $\Gamma_R$, $\Sigma_R$), and a constant off-resonance cross section in barn. Confirm saves the values to \texttt{settings.json}; Cancel discards unsaved edits.
+    \item Reaction settings: Opens a dialog for projectile and target atomic and mass numbers ($Z_1$, $A_1$, $Z_2$, $A_2$), laboratory-frame resonance energy and width ($E_R$, $\Gamma_R$), and a constant off-resonance cross section in barn. Choose either the Lorentzian peak cross section in barn or the centre-of-mass resonance strength in eV. In strength mode the calculated peak is displayed. Confirm saves the values to \texttt{settings.json}; Cancel discards unsaved edits.
 \end{itemize}
 
 Plot:
@@ -287,7 +287,11 @@ where $\sigma(E)$ is the reaction cross section, $B(E,E_i)$ is the beam width, $
     \frac{\Gamma_R^2/4}
     {(E-E_R)^2+\Gamma_R^2/4},
 \end{equation}
-where $E_R$ is the resonance energy, $\Gamma_R$ is the resonance width, $\sigma_R$ is the Lorentzian peak above the baseline, and $\sigma_\text{off}$ is the constant off-resonance cross section. The baseline contributes throughout the target and the standard; it defaults to zero for older settings and simulation files. Beam width, quantum Doppler, thermal Doppler, and straggling are treated as independent Gaussian contributions:
+where $E_R$ is the resonance energy, $\Gamma_R$ is the resonance width, $\sigma_R$ is the Lorentzian peak above the baseline, and $\sigma_\text{off}$ is the constant off-resonance cross section. The baseline contributes throughout the target and the standard; it defaults to zero for older settings and simulation files.
+
+When a resonance strength $\omega\gamma$ is entered, the peak is calculated as $\sigma_R=4\pi\bar\lambda^2(\omega\gamma)/\Gamma_\mathrm{CM}$, where $\bar\lambda^2=\hbar^2/(2\mu E_\mathrm{CM})$ and $\mu$ is the reduced mass. The entered laboratory energy and width are multiplied by $m_2/(m_1+m_2)$ to obtain their centre-of-mass values, using the projectile and reacting isotope masses. The result is converted to barn.
+
+Beam width, quantum Doppler, thermal Doppler, and straggling are treated as independent Gaussian contributions:
 \begin{equation}
     G(E) =
     \frac{1}{\sqrt{2\pi}\,\delta_G}
