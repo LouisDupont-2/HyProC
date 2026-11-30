@@ -73,14 +73,48 @@
         "ticket": "01-resonance-strength",
         "commit": "c217d33"
       }
+    },
+    {
+      "at": "2026-11-30T16:24:54.398Z",
+      "event": "changelog_written",
+      "phase": "finish-pending",
+      "detail": {
+        "bump": "minor"
+      }
+    },
+    {
+      "at": "2026-11-30T16:25:43.165Z",
+      "event": "pr_opened",
+      "phase": "finish-pending",
+      "detail": {
+        "url": "https://github.com/LouisDupont-2/HyProC/pull/7"
+      }
+    },
+    {
+      "at": "2026-11-30T16:25:36.193Z",
+      "event": "session_finished",
+      "phase": "finished",
+      "files": [
+        "INDEX.md"
+      ]
     }
   ],
-  "current_phase": "finish-pending",
+  "current_phase": "finished",
   "git": {
     "branch": "feat/codex-resonance-strength-input",
     "base_branch": "main",
     "branch_created_at": "2026-11-30T16:21:22.700Z",
-    "pr_url": null
+    "pr_url": "https://github.com/LouisDupont-2/HyProC/pull/7"
   },
-  "ship_mode": "inline"
+  "ship_mode": "inline",
+  "changelog": {
+    "bump": "minor",
+    "floor": "minor",
+    "reason": null,
+    "bullets": 1,
+    "path": ".work/changelog/2026-11-30__resonance-strength-input.md",
+    "written_at": "2026-11-30T16:24:54.389Z"
+  },
+  "manualDelivery": "Rebuilt manual/HyProC_Manual.pdf. Reaction settings and cross-section calculation now support resonance strength.",
+  "finished_at": "2026-11-30T16:25:36.193Z"
 }
