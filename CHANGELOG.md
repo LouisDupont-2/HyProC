@@ -6,6 +6,7 @@
 
 - Hide or show excitation curves by clicking their legend entries.
 - Hold the chi-squared history scroll buttons to move through results continuously.
+- Enter a centre-of-mass resonance strength instead of a peak cross section in reaction settings; HyProC calculates the peak for simulations.
 
 ## 26 November 2026 - Unreleased
 
