@@ -1,6 +1,7 @@
 ---
 bump: patch
 floor: patch
+inUnreleased: true
 ---
 ### Added
 

@@ -28,9 +28,17 @@
       "detail": {
         "bump": "patch"
       }
+    },
+    {
+      "at": "2026-11-30T10:42:06.770Z",
+      "event": "session_finished",
+      "phase": "finished",
+      "files": [
+        "INDEX.md"
+      ]
     }
   ],
-  "current_phase": "plan-not-started",
+  "current_phase": "finished",
   "changelog": {
     "bump": "patch",
     "floor": "patch",
@@ -38,5 +46,7 @@
     "bullets": 1,
     "path": ".work/changelog/2026-11-30__interactive-excitation-curve-legend.md",
     "written_at": "2026-11-30T10:40:53.997Z"
-  }
+  },
+  "manualDelivery": "Rebuilt manual/HyProC_Manual.pdf. Document legend controls for hiding and showing excitation curves",
+  "finished_at": "2026-11-30T10:42:06.770Z"
 }
