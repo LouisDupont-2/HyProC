@@ -1,7 +1,7 @@
 {
     "format": "HyProC simulation",
     "version": 1,
-    "saved_at": "2026-11-19T14:31:58",
+    "saved_at": "2026-11-30T14:46:15",
     "reaction": {
         "Z1": "1",
         "A1": "1",
@@ -11,7 +11,8 @@
     "resonance": {
         "E_R": 429.0,
         "Gamma": 0.12,
-        "Sigma": 1.65
+        "Sigma": 1.65,
+        "Off-resonance": 4.5e-05
     },
     "target": {
         "layers": [
@@ -471,17 +472,25 @@
             null
         ]
     ],
+    "target_history": [
+        null,
+        null,
+        null,
+        null,
+        null
+    ],
     "chi_squared_start": 0,
     "options": {
         "standard_yield": "650",
         "manual_k_factor": "2.9520",
+        "target_temperature": "20",
+        "standard_temperature": "20",
         "beam_width": "1",
         "offset": "3",
         "stopping_model": "SCS-25-Solid",
         "straggling_model": "Bohr",
         "doppler": false,
         "save_broadening_data": false,
-        "track_target_changes": false,
         "autoscale": true,
         "sim_markers": false,
         "show_chi_energy_bounds": false,

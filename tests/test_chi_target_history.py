@@ -30,8 +30,8 @@ class ChiTargetHistoryTest(unittest.TestCase):
         app = self.app
         app.chi_val = list(range(12))
         app.chi_energy_bounds_history = [None] * 12
-        app.chi_target_history = [make_target(Target()) for _ in range(12)]
-        app.chi_target_history[6]["layers"][0]["areal_density"] = 456
+        app.target_history = [make_target(Target()) for _ in range(12)]
+        app.target_history[6]["layers"][0]["areal_density"] = 456
         app.start_ctr = 2
         app.update_chi_plot()
         self.assertEqual(app.ax1.get_yticklabels()[4].get_text(), "7")
@@ -43,13 +43,13 @@ class ChiTargetHistoryTest(unittest.TestCase):
         self.assertIn("calculation 7", confirm.call_args.args[1])
         self.assertEqual(app.target["layers"][0]["areal_density"], 456)
         app.target["layers"][0]["areal_density"] = 123
-        self.assertEqual(app.chi_target_history[6]["layers"][0]["areal_density"], 456)
+        self.assertEqual(app.target_history[6]["layers"][0]["areal_density"], 456)
 
     def test_round_trip_legacy_invalid_and_reset(self):
         app = self.app
         app.chi_val = [1.0]
         app.chi_energy_bounds_history = [None]
-        app.chi_target_history = [make_target(app.target)]
+        app.target_history = [make_target(app.target)]
         settings = json.loads(self.settings_path.read_text(encoding="utf-8"))
         document = app._simulation_document(settings)
         document["options"]["track_target_changes"] = True  # Legacy files remain loadable.
@@ -60,19 +60,25 @@ class ChiTargetHistoryTest(unittest.TestCase):
                 app.load_simulation()
 
         save_simulation(path, document)
-        app.chi_target_history = []
+        app.target_history = []
         load()
-        self.assertEqual(len(app.chi_target_history), 1)
-        self.assertEqual(app.chi_target_history[0], app.target)
-        self.assertFalse(app._simulation_document(settings)["options"]["track_target_changes"])
-        del document["chi_squared_targets"]
+        self.assertEqual(len(app.target_history), 1)
+        self.assertEqual(app.target_history[0], app.target)
+        self.assertNotIn("track_target_changes", app._simulation_document(settings)["options"])
+        document["chi_squared_targets"] = document.pop("target_history")
+        save_simulation(path, document)
+        app.target_history = []
+        load()
+        self.assertEqual(app.target_history[0], app.target)
+        document["target_history"] = document.pop("chi_squared_targets")
+        del document["target_history"]
         save_simulation(path, document)
         load()
-        self.assertEqual(app.chi_target_history, [None])
+        self.assertEqual(app.target_history, [None])
         with patch("hyproc.UI.messagebox.showinfo") as info:
             self.click(0)
         info.assert_called_once_with("Restore target", "No target was saved for calculation 1.")
-        document["chi_squared_targets"] = [{"layers": []}]
+        document["target_history"] = [{"layers": []}]
         save_simulation(path, document)
         original = app.target
         with patch("hyproc.UI.messagebox.showerror") as error:
@@ -80,7 +86,7 @@ class ChiTargetHistoryTest(unittest.TestCase):
         error.assert_called_once()
         self.assertIs(app.target, original)
         app.reset_chi_history()
-        self.assertEqual(app.chi_target_history, [])
+        self.assertEqual(app.target_history, [])
 
     def test_calculation_records_independent_target(self):
         app = self.app
@@ -96,10 +102,10 @@ class ChiTargetHistoryTest(unittest.TestCase):
              patch.object(app, "update_exc_plot"), \
              patch("hyproc.UI.calc_curve.chi_squared_test", return_value=0.0):
             app.Calculation()
-        self.assertEqual(len(app.chi_target_history), 1)
-        self.assertEqual(app.chi_target_history[0], simulate.call_args.args[0]["target"])
+        self.assertEqual(len(app.target_history), 1)
+        self.assertEqual(app.target_history[0], simulate.call_args.args[0]["target"])
         app.target["layers"][0]["areal_density"] = 42
-        self.assertNotEqual(app.chi_target_history[0]["layers"][0]["areal_density"], 42)
+        self.assertNotEqual(app.target_history[0]["layers"][0]["areal_density"], 42)
 
 
 if __name__ == "__main__":

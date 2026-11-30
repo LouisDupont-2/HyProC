@@ -3,6 +3,39 @@ from tkinter import ttk
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import (FigureCanvasTkAgg,NavigationToolbar2Tk)
 
+
+def bind_hold_repeat(button, command, *, delay=400, interval=100):
+    """Invoke a button command on press and repeatedly until release.
+    
+    Delay: time the first repeat (in ms); Interval: time between subsequent repeats (in ms).
+    """
+    timer = None
+
+    def repeat():
+        nonlocal timer
+        command()
+        timer = button.after(interval, repeat)
+
+    def press(_event):
+        nonlocal timer
+        if timer is None and not button.instate(['disabled']):
+            button.state(['pressed'])
+            command()
+            timer = button.after(delay, repeat)
+        return 'break'
+
+    def release(_event):
+        nonlocal timer
+        if timer is not None:
+            button.after_cancel(timer)
+            timer = None
+        button.state(['!pressed'])
+        return 'break'
+
+    button.bind('<ButtonPress-1>', press)
+    button.bind('<ButtonRelease-1>', release)
+
+
 class TargetEditorTab:
     """Construct the common target and standard editor layout."""
 
@@ -340,8 +373,12 @@ def create_widgets(self):
         self.chi_scroll_frame = ttk.Frame(self.chi_frame)
         self.chi_scroll_frame.pack(fill="x", pady=(10, 0))
         self.chi_scroll_frame.grid_columnconfigure((0, 1), weight=1, uniform="chi_scroll_buttons")
-        ttk.Button(self.chi_scroll_frame, text="↑ Scroll Up ↑", command=self.scroll_up).grid(row=0, column=0, sticky="ew", padx=(5, 2))
-        ttk.Button(self.chi_scroll_frame, text="↓ Scroll Down ↓", command=self.scroll_down).grid(row=0, column=1, sticky="ew", padx=(2, 5))
+        scroll_up = ttk.Button(self.chi_scroll_frame, text="↑ Scroll Up ↑", command=self.scroll_up)
+        scroll_up.grid(row=0, column=0, sticky="ew", padx=(5, 2))
+        bind_hold_repeat(scroll_up, self.scroll_up)
+        scroll_down = ttk.Button(self.chi_scroll_frame, text="↓ Scroll Down ↓", command=self.scroll_down)
+        scroll_down.grid(row=0, column=1, sticky="ew", padx=(2, 5))
+        bind_hold_repeat(scroll_down, self.scroll_down)
 
         ################################################################
         # Target/Std Notebook Frame

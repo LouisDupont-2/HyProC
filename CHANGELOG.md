@@ -5,6 +5,7 @@
 ### Added
 
 - Hide or show excitation curves by clicking their legend entries.
+- Hold the chi-squared history scroll buttons to move through results continuously.
 
 ## 26 November 2026 - Unreleased
 

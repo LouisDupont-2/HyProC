@@ -96,7 +96,9 @@ If you installed HyProC in `.venv` and haven’t activated it, replace ``hyproc`
 5. Load an experimental excitation curve, or define a custom energy range.
 6. Run the calculation and compare the curves. Adjust the target and options
    as needed, using the chi-squared history to track the comparisons.
-7. Save the simulation to resume it later, or export the simulated curve.
+7. If a target change produces a worse fit, the previous target can be restored by clicking the corresponding Chi-squared history entry 
+   and confirming the restore.
+8. Save the simulation to resume it later, or export the simulated curve.
 
 See the [manual](manual/HyProC_Manual.pdf) for input formats, units, model
 details, and the full workflow.

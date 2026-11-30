@@ -65,7 +65,7 @@ class GUI_App(tk.Tk):
         self.visible_count = 9
         self.chi_val=[]
         self.chi_energy_bounds_history: list[tuple[float | None, float | None] | None] = []
-        self.chi_target_history: list[Target | None] = []
+        self.target_history: list[Target | None] = []
         self._manual_k_original_value = None
         self._manual_k_display_value = None
 
@@ -216,7 +216,7 @@ class GUI_App(tk.Tk):
         index = self.start_ctr + row
         if row < 0 or row >= self.visible_count or index >= len(self.chi_val):
             return
-        snapshot = self.chi_target_history[index]
+        snapshot = self.target_history[index]
         if snapshot is None:
             messagebox.showinfo("Restore target", f"No target was saved for calculation {index + 1}.")
             return
@@ -262,6 +262,7 @@ class GUI_App(tk.Tk):
         return min_energy, max_energy
 
     def on_exc_legend_click(self, event)->None:
+        """Interactive legend for excitation curve plot. Clicking a legend item toggles visibility of the corresponding curve."""
         legend = self.ax0.get_legend()
         if (legend is None or event.button != 1 or event.x is None or event.y is None
                 or getattr(getattr(self, "toolbar", None), "mode", "")):
@@ -287,6 +288,7 @@ class GUI_App(tk.Tk):
         self.canvas.draw_idle()
 
     def update_exc_plot(self, event=None, preserve_view: bool = True)->None:
+        """Redraw the excitation curve plot, preserving the current view if requested."""
         has_existing_curve = bool(getattr(self, "exp_energy", [])) or bool(getattr(self, "sim_energy", []))
         preserve_view = preserve_view and has_existing_curve
         if preserve_view:
@@ -880,7 +882,7 @@ class GUI_App(tk.Tk):
             },
             "chi_squared": self.chi_val,
             "chi_squared_energy_bounds": self.chi_energy_bounds_history,
-            "chi_squared_targets": self.chi_target_history,
+            "target_history": self.target_history,
             "chi_squared_start": self.start_ctr,
             "options": {
                 "standard_yield": self.std_Yield_entry.get(),
@@ -893,7 +895,6 @@ class GUI_App(tk.Tk):
                 "straggling_model": self.straggling_model_combobox.get(),
                 "doppler": self.Doppler_bool.get(),
                 "save_broadening_data": self.broadSave_bool.get(),
-                "track_target_changes": False,
                 "autoscale": self.autoscale_exc_bool.get(),
                 "sim_markers": self.sim_markers_bool.get(),
                 "show_chi_energy_bounds": self.show_chi_energy_bounds_bool.get(),
@@ -948,12 +949,12 @@ class GUI_App(tk.Tk):
                 raise ValueError("Chi-squared history must be stored as a list.")
             if not all(isinstance(value, (int, float)) for value in chi_values):
                 raise ValueError("Chi-squared values must be numeric.")
-            chi_targets = data.get("chi_squared_targets")
-            if chi_targets is None:
-                chi_targets = [None] * len(chi_values)
-            if not isinstance(chi_targets, list) or len(chi_targets) != len(chi_values):
+            target_history = data.get("target_history", data.get("chi_squared_targets"))
+            if target_history is None:
+                target_history = [None] * len(chi_values)
+            if not isinstance(target_history, list) or len(target_history) != len(chi_values):
                 raise ValueError("Chi-squared target history must match the chi-squared history length.")
-            chi_targets = [make_target(item) if item is not None else None for item in chi_targets]
+            target_history = [make_target(item) if item is not None else None for item in target_history]
             chi_bounds_history = data.get("chi_squared_energy_bounds")
             if chi_bounds_history is None:
                 chi_bounds_history = [None] * len(chi_values)
@@ -1071,7 +1072,7 @@ class GUI_App(tk.Tk):
         self.sim_curve = sim_curve
         self.chi_val = chi_values
         self.chi_energy_bounds_history = chi_bounds_history
-        self.chi_target_history = chi_targets
+        self.target_history = target_history
         self.start_ctr = max(0, min(chi_start, max(0, len(self.chi_val) - self.visible_count)))
         self.selected_layer_index = 0
         self.selected_el_index = 0
@@ -1157,7 +1158,7 @@ class GUI_App(tk.Tk):
     def reset_chi_history(self)->None:
         self.chi_val = []
         self.chi_energy_bounds_history = []
-        self.chi_target_history = []
+        self.target_history = []
         self.start_ctr = 0
         self.update_chi_plot()
 
@@ -1320,7 +1321,7 @@ class GUI_App(tk.Tk):
             )
             self.chi_val.append(round(chi, 2))
             self.chi_energy_bounds_history.append(bounds)
-            self.chi_target_history.append(target_snapshot)
+            self.target_history.append(target_snapshot)
             if len(self.chi_val) > self.visible_count:
                 self.scroll_down()
             self.update_chi_plot()
