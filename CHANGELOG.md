@@ -1,5 +1,11 @@
 # Changelog
 
+## 30 November 2026 - Unreleased
+
+### Added
+
+- Hide or show excitation curves by clicking their legend entries.
+
 ## 26 November 2026 - Unreleased
 
 ### Added
