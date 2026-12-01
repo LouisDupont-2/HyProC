@@ -1,10 +1,12 @@
 import copy
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 import numpy as np
 
 from hyproc.simulation import simulate
+from hyproc.dialog_reaction import ReactionDialog
 from hyproc.simulation_io import validate_physics
 
 
@@ -13,6 +15,43 @@ STRENGTH = {"E_R": 429, "Gamma": 0.12, "input_mode": "strength", "strength": 1}
 
 
 class ResonanceStrengthTests(unittest.TestCase):
+    def test_dialog_calculates_both_directions(self):
+        class Entry:
+            def __init__(self, value):
+                self.value = str(value)
+                self.state = "normal"
+
+            def get(self):
+                return self.value
+
+            def configure(self, *, state):
+                self.state = state
+
+            def delete(self, *args):
+                self.value = ""
+
+            def insert(self, index, value):
+                self.value = value
+
+        entries = {key: Entry(value) for key, value in {
+            **REACTION, "E_R": 429, "Gamma": 0.12, "Sigma": 0.0615278349,
+            "strength": "", "Off-resonance": 0,
+        }.items()}
+        mode = SimpleNamespace(value="peak")
+        mode.get = lambda: mode.value
+        dialog = SimpleNamespace(entries=entries, input_mode=mode)
+        ReactionDialog._update_derived(dialog)
+        self.assertAlmostEqual(float(entries["strength"].get()), 1.0, places=5)
+        self.assertEqual(entries["strength"].state, "disabled")
+        entries["Gamma"].value = "0.24"
+        ReactionDialog._update_derived(dialog)
+        self.assertAlmostEqual(float(entries["strength"].get()), 2.0, places=5)
+        mode.value = "strength"
+        entries["strength"].value = "1"
+        ReactionDialog._update_derived(dialog)
+        self.assertAlmostEqual(float(entries["Sigma"].get()), 0.0307639, places=6)
+        self.assertEqual(entries["Sigma"].state, "disabled")
+
     def test_conversion_and_recalculation(self):
         # 1H + 15N: E_cm ~= 401.98 keV, Gamma_cm ~= 112.44 eV;
         # 4*pi*hbar^2/(2*mu*E_cm) * (1 eV/Gamma_cm) ~= 0.06153 b.

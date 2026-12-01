@@ -67,6 +67,11 @@ def peak_from_strength(energy: float, width: float, strength: float, projectile_
     return 4 * np.pi * reduced_wavelength_squared * strength / width_cm_ev / 1e-28
 
 
+def strength_from_peak(energy: float, width: float, peak: float, projectile_mass: float, target_mass: float) -> float:
+    """Return the CM resonance strength in eV for a peak in barns."""
+    return peak / peak_from_strength(energy, width, 1.0, projectile_mass, target_mass)
+
+
 def validate_physics(
     reaction: object,
     resonance: object,

@@ -113,7 +113,7 @@ Target \& Std:
 Reaction:
 \vspace{-\parskip}
 \begin{itemize}
-    \item Reaction settings: Opens a dialog for projectile and target atomic and mass numbers ($Z_1$, $A_1$, $Z_2$, $A_2$), laboratory-frame resonance energy and width ($E_R$, $\Gamma_R$), and a constant off-resonance cross section in barn. Choose either the Lorentzian peak cross section in barn or the centre-of-mass resonance strength in eV. In strength mode the calculated peak is displayed. Confirm saves the values to \texttt{settings.json}; Cancel discards unsaved edits.
+    \item Reaction settings: Opens a dialog for projectile and target atomic and mass numbers ($Z_1$, $A_1$, $Z_2$, $A_2$), laboratory-frame resonance energy and width ($E_R$, $\Gamma_R$), and a constant off-resonance cross section in barn. Choose either the Lorentzian peak cross section in barn or the centre-of-mass resonance strength in eV. When the resonance strength is entered, a peak cross section is calculated and displayed. When the peak cross section is displayed, the resonance strength is also calculated and displayed (see Section \ref{sec:resonance-strength}). Confirm saves the values to \texttt{settings.json}; Cancel discards unsaved edits.
 \end{itemize}
 
 Plot:
@@ -190,6 +190,27 @@ The Chi-squared history panel shows up to nine calculation results at a time. Us
 Enter optional inclusive E Min and E Max bounds in keV to restrict the experimental points used for the next comparison; either bound can be left blank. The excitation plot can display the selected bounds as vertical lines. Blue history bars used the current bounds, while gray bars were calculated with different bounds. The statistic shown is an unweighted mean squared residual, as detailed in the Results subsection.
 
 \section{Physics}
+\subsection{Resonance strength and peak cross section}
+\label{sec:resonance-strength}
+HyProC accepts either the Lorentzian peak cross section $\sigma_R$ or the resonance strength $\omega\gamma$ and calculates the other quantity. Their relationship is
+\begin{equation}
+    \sigma_R = \frac{4\pi\bar\lambda^2}{\Gamma_\mathrm{CM}}\,\omega\gamma,
+    \qquad
+    \omega\gamma = \frac{\sigma_R\Gamma_\mathrm{CM}}{4\pi\bar\lambda^2}
+    = \frac{\pi\sigma_R\Gamma_\mathrm{CM}}{\lambda^2}.
+\end{equation}
+Here $\lambda$ is the de Broglie wavelength and $\bar\lambda=\lambda/(2\pi)$ is its reduced wavelength. The centre-of-mass energy determines the wavelength:
+\begin{equation}
+    \bar\lambda^2 = \frac{\hbar^2}{2\mu E_\mathrm{CM}},
+    \qquad \mu = \frac{m_1m_2}{m_1+m_2}.
+\end{equation}
+The entered resonance energy $E_R$ and width $\Gamma_R$ are in the laboratory frame. For projectile mass $m_1$ and reacting target isotope mass $m_2$, HyProC uses
+\begin{equation}
+    E_\mathrm{CM} = E_R\frac{m_2}{m_1+m_2},
+    \qquad \Gamma_\mathrm{CM} = \Gamma_R\frac{m_2}{m_1+m_2}.
+\end{equation}
+The resonance strength is in the centre-of-mass frame. The dialog uses keV for the laboratory energy and width, eV for the strength, and barn for the peak cross section. The formulas use consistent units, including $1\,\mathrm{barn}=10^{-28}\,\mathrm{m}^2$.
+
 \subsection{Stopping cross-section/power}
 \label{sec:stopping}
 Note: Stopping cross-section and stopping power describe the same physical property but in 2 different manners. Stopping cross-section is expressed in eV/TFU\footnote{1 TFU (Thin Film Units) = $10^{15}\, \text{at.}/\text{cm}^2$ } whilst stopping powers are in eV/nm thus requiring knowledge of the material's density.
@@ -224,14 +245,14 @@ Here $E_R$ is the resonance energy in keV, $k_B=8.617333262145\times10^{-8}$ keV
 The target and standard temperatures are specified separately and default to 20 °C, including in older simulation files. The standard temperature is used for standard normalization; a manual $K$ factor disables that input and bypasses the standard calculation. Thermal Doppler broadening is always included independently of the Quantum Doppler checkbox. This free-gas approximation does not model the material's lattice vibration spectrum or temperature-dependent binding effects.
 
 \subsection{Quantum Doppler}
-This option includes a Gaussian Doppler contribution associated with hydrogen bound in the target matrix. The implementation uses values for Si, Ti, and Pb matrices and an effective-atomic-number fit for other matrices; compounds use a Bragg-rule effective value. The checkbox in Options switches this contribution on or off.
+This option includes a Gaussian Doppler contribution associated with hydrogen bound in the target matrix. The implementation uses values for Si, Pt, and Ti matrices and an effective-atomic-number fit for other matrices; compounds use a Bragg-rule effective value. The checkbox in Options switches this contribution on or off.
 
 Hydrogen is usually well localized in chemical bonds. The resulting uncertainty in momentum and velocity causes a Gaussian broadening of the reaction resonance, known as the quantum Doppler effect \cite{horn1988observation}. Its standard deviation can be expressed as:
 \begin{equation}
     \delta_D[\text{keV}] = \sqrt{\cfrac{2 m_1 E_H E_R}{m_H}}
     \label{eq:dopplerSD}
 \end{equation}
-where $m_1$, $m_H$, $E_H$ and $E_R$ are the projectile and hydrogen masses, the hydrogen zero-point vibrational energy, and the resonance energy, respectively. In the implementation, literature-based values are used for Si, Ti, and Pb matrices. For other matrices, the following fit is used:
+where $m_1$, $m_H$, $E_H$ and $E_R$ are the projectile and hydrogen masses, the hydrogen zero-point vibrational energy, and the resonance energy, respectively. In the implementation, literature-based values are used for Si \cite{fukutani2002zero}, Pt \cite{fukutani2002zero}, and Ti \cite{andersson2003emission} matrices. For other matrices, the following linear fit, based on the 3 values mentioned above, is used:
 \begin{equation}
     \delta_D[\text{keV}] = -0.0218\,Z + 4.24
     \label{eq:dopplerSDfit}
@@ -242,6 +263,13 @@ where $Z$ is the effective atomic number of the matrix (using a Bragg rule for c
 Statistical variations in the number of collisions between the projectiles and the target's electrons lead to a broadening of the energy distribution of the beam as it penetrates the target. To describe this, HyProC considers a gaussian broadening whose standard deviation $\delta_S$ can be obtained using different models:
 \paragraph{None}
 No energy straggling is included ($\delta_S=0$).
+\paragraph{Bohr}
+Bohr's straggling model is implemented \cite{bohr1948penetration}:
+\begin{equation}
+    \delta_S(x)[\text{keV}] = \sqrt{4 \pi e^4  Z_1^2 Z_2 x} = \sqrt{0.260532\ Z_1^2 Z_2 x}
+    \label{eq:straggSD_Bohr}
+\end{equation}
+with $e^4 = 0.020734961668428205 \ 10^{-18} \text{ keV}^2 \cdot \text{cm}^2$ and $x$ in $10^{18} \text{ at./cm}^2$
 \paragraph{Rud}
 This empirical formula was developed by Rud for a \ce{^15N} beam \cite{rud1978measurements}:
 \begin{equation}
@@ -255,12 +283,6 @@ During testing of Rud's model, straggling was found to be overestimated. Results
     \delta_S(x)[\text{keV}] = \cfrac{1}{1.7}\, \cfrac{2.03}{2.355}\, Z_2^{0.39} \sqrt{x}
     \label{eq:straggSD_Rudcorr}
 \end{equation}
-Bohr's straggling model is also implemented \cite{bohr1948penetration}:
-\begin{equation}
-    \delta_S(x)[\text{keV}] = \sqrt{0.260532\ Z_1^2 Z_2 x}
-    \label{eq:straggSD_Bohr}
-\end{equation}
-with $x$ in $10^{18} \text{ at./cm}^2$
 
 For compounds, HyProC calculates straggling separately for each element, weights each variance by that element's atomic fraction, and sums the variances. For instance \cite{wang2010handbook}:
 \begin{equation}
@@ -289,7 +311,7 @@ where $\sigma(E)$ is the reaction cross section, $B(E,E_i)$ is the beam width, $
 \end{equation}
 where $E_R$ is the resonance energy, $\Gamma_R$ is the resonance width, $\sigma_R$ is the Lorentzian peak above the baseline, and $\sigma_\text{off}$ is the constant off-resonance cross section. The baseline contributes throughout the target and the standard; it defaults to zero for older settings and simulation files.
 
-When a resonance strength $\omega\gamma$ is entered, the peak is calculated as $\sigma_R=4\pi\bar\lambda^2(\omega\gamma)/\Gamma_\mathrm{CM}$, where $\bar\lambda^2=\hbar^2/(2\mu E_\mathrm{CM})$ and $\mu$ is the reduced mass. The entered laboratory energy and width are multiplied by $m_2/(m_1+m_2)$ to obtain their centre-of-mass values, using the projectile and reacting isotope masses. The result is converted to barn.
+The peak cross section can also be calculated from resonance strength as described in Section~\ref{sec:resonance-strength}.
 
 Beam width, quantum Doppler, thermal Doppler, and straggling are treated as independent Gaussian contributions:
 \begin{equation}

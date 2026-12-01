@@ -5,7 +5,7 @@ from tkinter import messagebox, ttk
 
 import periodictable
 
-from .simulation_io import validate_physics
+from .simulation_io import strength_from_peak, validate_physics
 
 
 class ReactionDialog(tk.Toplevel):
@@ -60,19 +60,15 @@ class ReactionDialog(tk.Toplevel):
         )
         resonance_frame.grid(row=1, column=0, padx=12, pady=6, sticky="ew")
         resonance_fields = (
-            ("E_R", "Resonance energy E_R (keV, lab)", self._resonance_values["E_R"]),
-            ("Gamma", "Resonance width Gamma_R (keV, lab)", self._resonance_values["Gamma"]),
-            ("Sigma", "Peak cross section Sigma_R (barn)", self._resonance_values["Sigma"]),
+            ("E_R", "Resonance energy (keV, lab)", self._resonance_values["E_R"]),
+            ("Gamma", "Resonance width (keV, lab)", self._resonance_values["Gamma"]),
+            ("Sigma", "Peak cross section (barn)", self._resonance_values["Sigma"]),
             ("strength", "Resonance strength (eV, CM)", self._resonance_values["strength"]),
             ("Off-resonance", "Off-resonance cross section (barn)", self._resonance_values["Off-resonance"]),
         )
-        self._add_fields(resonance_frame, resonance_fields, start_row=1)
-        choices = ttk.Frame(resonance_frame)
-        choices.grid(row=6, column=0, columnspan=2, sticky="w", padx=10)
-        ttk.Radiobutton(choices, text="Use peak cross section", variable=self.input_mode, value="peak", command=self._update_mode).pack(side="left")
-        ttk.Radiobutton(choices, text="Use resonance strength", variable=self.input_mode, value="strength", command=self._update_mode).pack(side="left")
-        for key in ("Z1", "A1", "Z2", "A2", "E_R", "Gamma", "strength", "Off-resonance"):
-            self.entries[key].bind("<KeyRelease>", self._update_peak)
+        self._add_fields(resonance_frame, resonance_fields, start_row=1, mode_choices=True)
+        for key in ("Z1", "A1", "Z2", "A2", "E_R", "Gamma", "Sigma", "strength", "Off-resonance"):
+            self.entries[key].bind("<KeyRelease>", self._update_derived)
         self._update_mode()
 
         buttons = ttk.Frame(self)
@@ -85,13 +81,19 @@ class ReactionDialog(tk.Toplevel):
         frame: ttk.LabelFrame,
         fields: tuple[tuple[str, str, str], ...],
         start_row: int = 0,
+        mode_choices: bool = False,
     )->None:
         frame.columnconfigure(1, weight=1)
         for row, (key, label, value) in enumerate(fields, start=start_row):
-            ttk.Label(frame, text=label).grid(row=row, column=0, padx=10, pady=2, sticky="w")
+            if mode_choices and key in ("Sigma", "strength"):
+                value_mode = "peak" if key == "Sigma" else "strength"
+                ttk.Radiobutton(frame, text=label, variable=self.input_mode, value=value_mode,
+                                command=self._update_mode).grid(row=row, column=0, padx=10, pady=2, sticky="w")
+            else:
+                ttk.Label(frame, text=label).grid(row=row, column=0, padx=10, pady=2, sticky="w")
             entry = ttk.Entry(frame, width=10)
             entry.insert(0, value)
-            entry.grid(row=row, column=1, padx=10, pady=2, sticky="ew")
+            entry.grid(row=row, column=1, padx=10, pady=2, sticky="e")
             self.entries[key] = entry
 
     def _position(self, parent)->None:
@@ -104,22 +106,30 @@ class ReactionDialog(tk.Toplevel):
         strength_mode = self.input_mode.get() == "strength"
         self.entries["Sigma"].configure(state="disabled" if strength_mode else "normal")
         self.entries["strength"].configure(state="normal" if strength_mode else "disabled")
-        self._update_peak()
+        self._update_derived()
 
-    def _update_peak(self, event=None)->None:
-        if self.input_mode.get() != "strength":
-            return
+    def _update_derived(self, event=None)->None:
+        strength_mode = self.input_mode.get() == "strength"
+        active = "strength" if strength_mode else "Sigma"
+        derived = "Sigma" if strength_mode else "strength"
         try:
             reaction = {key: self.entries[key].get().strip() for key in ("Z1", "A1", "Z2", "A2")}
-            resonance = {key: self.entries[key].get().strip() for key in ("E_R", "Gamma", "strength", "Off-resonance")}
-            resonance["input_mode"] = "strength"
-            peak = f'{validate_physics(reaction, resonance)[1]["Sigma"]:.6g}'
+            resonance = {key: self.entries[key].get().strip() for key in ("E_R", "Gamma", active, "Off-resonance")}
+            resonance["input_mode"] = self.input_mode.get()
+            reaction, values = validate_physics(reaction, resonance)
+            if strength_mode:
+                result = values["Sigma"]
+            else:
+                m1 = periodictable.elements[int(reaction["Z1"])][int(reaction["A1"])].mass
+                m2 = periodictable.elements[int(reaction["Z2"])][int(reaction["A2"])].mass
+                result = strength_from_peak(values["E_R"], values["Gamma"], values["Sigma"], m1, m2)
+            display = f"{result:.6g}" if math.isfinite(result) and result > 0 else ""
         except (ValueError, KeyError, TypeError, ArithmeticError):
-            peak = ""
-        entry = self.entries["Sigma"]
+            display = ""
+        entry = self.entries[derived]
         entry.configure(state="normal")
         entry.delete(0, tk.END)
-        entry.insert(0, peak)
+        entry.insert(0, display)
         entry.configure(state="disabled")
 
     def save_settings(self)->None:
