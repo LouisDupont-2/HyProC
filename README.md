@@ -59,6 +59,44 @@ run:
 python -m pip install .
 ```
 
+## Upgrade HyProC
+
+### 1. Get the latest files
+
+If you originally **cloned the repository with Git**, open PowerShell in
+your HyProC folder and run:
+
+```powershell
+git pull
+```
+
+If you originally **downloaded a ZIP**, download and extract the latest ZIP
+from GitHub. Copy your `settings.json`, saved simulations, and any other
+personal files you need from your old HyProC folder to the new one.
+
+If you use a virtual environment, create one in the new folder (don't forget to replace the `path\to\new\folder` placeholder):
+
+```powershell
+cd path\to\new\folder
+python -m venv .venv
+```
+
+### 2. Install the update
+
+Open PowerShell in the updated HyProC folder. If you use a virtual
+environment, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --upgrade .
+```
+
+Otherwise, run:
+
+```powershell
+python -m pip install --upgrade .
+```
+
+You can now launch HyProC as described below.
 
 ## Launch HyProC
 

@@ -1256,9 +1256,11 @@ class GUI_App(tk.Tk):
                 return
             if options["stopping_model"] == "SRIM" and not calc_stopping.check_srim_path(self.settings_path):
                 raise ValueError("SRIM path not found. Please check your settings.")
-            save_root = settings["save_path"]
-            if not save_root.strip() or not os.path.isdir(save_root):
-                raise ValueError("Please configure a valid data save folder in Settings.")
+            save_broadening = options["save_broadening_data"]
+            if save_broadening:
+                save_root = settings.get("save_path", "")
+                if not save_root.strip() or not os.path.isdir(save_root):
+                    raise ValueError("Please configure a valid data save folder in Settings.")
 
             energies = getattr(self, "sim_energy", None) or getattr(self, "exp_energy", None)
             if use_loaded_curve_energies:
@@ -1286,11 +1288,9 @@ class GUI_App(tk.Tk):
             self.target.normalize_all_layers()
             self.refresh_layer_list()
             self.refresh_element_list()
-            if self.runNbr == 0:
-                self.session_dir = str(Path(save_root, "HyProC", "Session " + self.timestamp))
-            run_directory = Path(self.session_dir, f"Run {self.runNbr}")
-            save_broadening = options["save_broadening_data"]
             if save_broadening:
+                self.session_dir = str(Path(save_root, "HyProC", "Session " + self.timestamp))
+                run_directory = Path(self.session_dir, f"Run {self.runNbr}")
                 run_directory.mkdir(parents=True)
 
             def diagnostic_path(index, energy):

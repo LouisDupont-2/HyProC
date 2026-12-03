@@ -300,9 +300,9 @@ HyProC calculates the excitation curve for a given target and incident energy ra
 \end{equation}
 with 
 \begin{equation}
-    F(E, E_i, x) =  \sigma(E) \ast B(E,E_i) \ast D(E) \ast T_\mathrm{D}(E) \ast S(E,x)
+    F(E, E_i, x) =  \sigma(E) \ast B(E,E_i) \ast D(E) \ast T_\mathrm{D}(E) \ast S_\text{EL}(E,x)
 \end{equation}
-where $\sigma(E)$ is the reaction cross section, $B(E,E_i)$ is the beam width, $D(E)$ is the quantum Doppler broadening, $T_\mathrm{D}(E)$ is the thermal Doppler broadening, and $S(E,x)$ is the straggling broadening. The symbol $\ast$ denotes convolution. The cross section is a Lorentzian plus a constant off-resonance cross section:
+where $\sigma(E)$ is the reaction cross section, $B(E,E_i)$ is the beam width, $D(E)$ is the quantum Doppler broadening, $T_\mathrm{D}(E)$ is the thermal Doppler broadening, and $S_\text{EL}(E,x)$ is the energy-loss straggling broadening. The symbol $\ast$ denotes convolution. The cross section is a Lorentzian plus a constant off-resonance cross section:
 \begin{equation}
     \sigma(E) = \sigma_\text{off} +
     \sigma_R\,

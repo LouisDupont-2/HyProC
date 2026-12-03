@@ -90,9 +90,6 @@ class ChiTargetHistoryTest(unittest.TestCase):
 
     def test_calculation_records_independent_target(self):
         app = self.app
-        settings = json.loads(self.settings_path.read_text(encoding="utf-8"))
-        settings["save_path"] = self.temp.name
-        self.settings_path.write_text(json.dumps(settings), encoding="utf-8")
         app.sim_energy = [100.0]
         app.exp_energy = [100.0]
         app.ec_yield = [1.0]
@@ -106,6 +103,31 @@ class ChiTargetHistoryTest(unittest.TestCase):
         self.assertEqual(app.target_history[0], simulate.call_args.args[0]["target"])
         app.target["layers"][0]["areal_density"] = 42
         self.assertNotEqual(app.target_history[0]["layers"][0]["areal_density"], 42)
+
+    def test_saving_broadening_requires_path_and_can_start_after_a_run(self):
+        app = self.app
+        app.sim_energy = [100.0]
+        app.exp_energy = [100.0]
+        app.ec_yield = [1.0]
+        result = SimpleNamespace(standard_stopping=None, normalization_factor=1, energy=[100.0], yield_values=[1.0])
+        with patch("hyproc.UI._simulate", return_value=result) as simulate, \
+             patch.object(app, "_get_stopping_model", return_value="SCS-25-Solid"), \
+             patch.object(app, "update_exc_plot"), \
+             patch("hyproc.UI.calc_curve.chi_squared_test", return_value=0.0), \
+             patch("hyproc.UI.messagebox.showerror") as error:
+            app.Calculation()
+            self.assertIsNone(simulate.call_args.kwargs["diagnostic_path"])
+            app.broadSave_bool.set(True)
+            app.Calculation()
+            error.assert_called_once()
+            self.assertEqual(simulate.call_count, 1)
+            settings = json.loads(self.settings_path.read_text(encoding="utf-8"))
+            settings["save_path"] = self.temp.name
+            self.settings_path.write_text(json.dumps(settings), encoding="utf-8")
+            app.Calculation()
+            path = simulate.call_args.kwargs["diagnostic_path"](0, 100.0)
+            self.assertTrue(path.is_dir())
+            self.assertEqual(path.parent.name, "Run 1")
 
 
 if __name__ == "__main__":
