@@ -30,8 +30,8 @@ Python Tkinter app simulating resonant-NRA excitation curves for layered targets
   _Avoid_: spectrum
 - **Standard**: A reference target with a measured yield, used to determine the
   simulation's normalization factor.
-- **K factor**: The experimental setup efficency. It takes into account the 
-  solid angle of the detector and its intrinsic detection efficiency. Max value of 4*pi (12.57)
+- **K factor**: The dimensionless detection probability for the relevant emission,
+  including detector solid angle and intrinsic detection efficiency; its maximum is 1.
   _Avoid_: calibration factor, efficiency
 
 ## Domain gotchas

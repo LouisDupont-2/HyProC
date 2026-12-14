@@ -18,3 +18,5 @@ class StartupCalculationTest(unittest.TestCase):
         settings = json.loads(settings_path.read_text(encoding="utf-8"))
         document = app._simulation_document(settings)
         self.assertEqual(document["options"]["manual_k_factor"], "")
+        self.assertEqual(document["options"]["standard_charge_state"], "3")
+        self.assertEqual(document["options"]["target_charge_state"], "3")

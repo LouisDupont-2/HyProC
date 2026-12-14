@@ -1,4 +1,5 @@
 import json
+import copy
 from pathlib import Path
 import tkinter as tk
 import unittest
@@ -19,13 +20,54 @@ def document():
     return {"reaction": {"Z1": "1", "A1": "1", "Z2": "1", "A2": "1"},
             "resonance": {"E_R": 100, "Gamma": 1, "Sigma": 2},
             "options": {"offset": 0, "beam_width": 1, "straggling_model": "None",
-                        "doppler": False, "standard_yield": 10, "manual_k_factor": "",
+                        "doppler": False, "standard_yield": 10, "manual_k_factor": "", "standard_charge_state": "3", "target_charge_state": "3",
                         "target_temperature": "100", "standard_temperature": "0"},
             "target": {"layers": [layer]}, "standard": {"layers": [layer]},
             "simulated_curve": {"energy": [100]}, "experimental_curve": {"energy": []}}
 
 
 class ThermalDopplerTest(unittest.TestCase):
+    def test_legacy_charge_migration_and_cancel(self):
+        path = Path("src/hyproc/settings.example.json").resolve()
+        try:
+            app = GUI_App(settings_path=path)
+        except tk.TclError as error:
+            self.skipTest(f"Tk display unavailable: {error}")
+        self.addCleanup(app.destroy)
+        app.withdraw()
+        self.assertEqual(tuple(app.target_charge_entry["values"]), ("1+", "2+", "3+", "4+", "5+"))
+        self.assertEqual(tuple(app.standard_charge_entry["values"]), ("1+", "2+", "3+", "4+", "5+"))
+        self.assertTrue(app.target_charge_entry.instate(["readonly"]))
+        self.assertLess(app.standard_charge_entry.grid_info()["row"], app.load_std_button.grid_info()["row"])
+        self.assertLess(app.target_charge_entry.grid_info()["row"], app.beamSD_entry.grid_info()["row"])
+        saved = app._simulation_document(json.loads(path.read_text(encoding="utf-8")))
+        saved.pop("reaction")
+        saved.pop("resonance")
+        saved["energy_range"] = {"minimum": 100, "maximum": 101, "step_size": 1}
+        saved["options"].update(manual_k_factor="2.9", custom_option="retained")
+        saved["extension"] = {"value": 4}
+        del saved["options"]["standard_charge_state"]
+        del saved["options"]["target_charge_state"]
+        old_target = app.target
+        with patch("hyproc.UI.filedialog.askopenfilename", return_value="old.json"), \
+             patch("hyproc.UI.load_simulation", side_effect=lambda _: copy.deepcopy(saved)), \
+             patch("hyproc.UI.ChargeStateDialog") as dialog, \
+             patch("hyproc.UI.messagebox.showerror") as error:
+            dialog.return_value.result = None
+            app.load_simulation()
+            self.assertIs(app.target, old_target)
+            dialog.return_value.result = ("3", "2")
+            app.load_simulation()
+            error.assert_not_called()
+            self.assertEqual(app.standard_charge_entry.get(), "3+")
+            self.assertEqual(app.target_charge_entry.get(), "2+")
+            self.assertEqual(app.manual_k_entry.get(), "")
+            result = app._simulation_document(json.loads(path.read_text(encoding="utf-8")))
+            self.assertEqual(result["options"]["standard_charge_state"], "3")
+            self.assertEqual(result["options"]["target_charge_state"], "2")
+            self.assertEqual(result["options"]["custom_option"], "retained")
+            self.assertEqual(result["extension"], {"value": 4})
+
     def test_width_and_absolute_zero(self):
         self.assertAlmostEqual(thermal_doppler_sd(100, 20, 1, 1), 0.0710802, places=6)
         self.assertEqual(thermal_doppler_sd(100, -273.15, 1, 1), 0)

@@ -6,9 +6,22 @@ from typing import Callable
 
 import numpy as np
 import periodictable
+from scipy.constants import elementary_charge
 
 from . import calc_broadening, calc_curve, calc_stopping
 from .simulation_io import make_target, validate_physics, validate_temperature
+
+
+def charge_state(value: object, label: str) -> int:
+    text = str(value).strip()
+    if isinstance(value, bool) or not text.isascii() or not text.isdigit() or int(text) < 1:
+        raise ValueError(f"{label} charge state must be a positive integer.")
+    return int(text)
+
+
+def counts_per_microcoulomb_factor(charge: int) -> float:
+    # Integral uses TFU, barn and atomic percent (0..100).
+    return 1e-17 / (elementary_charge * charge)
 
 
 @dataclass
@@ -69,6 +82,7 @@ def _simulate(
 ) -> SimulationResult:
     reaction, resonance = validate_physics(simulation["reaction"], simulation["resonance"])
     options = simulation["options"]
+    target_charge = charge_state(options.get("target_charge_state", ""), "Target")
     offset = float(options["offset"] or 0)
     beam_width = float(options["beam_width"])
     if not np.isfinite(offset) or not np.isfinite(beam_width):
@@ -100,9 +114,10 @@ def _simulate(
     standard_stopping = None
     if manual_k:
         normalization = float(manual_k)
-        if not np.isfinite(normalization) or normalization <= 0:
-            raise ValueError("Manual K factor must be finite and greater than zero.")
+        if not np.isfinite(normalization) or not 0 < normalization <= 1:
+            raise ValueError("Manual K factor must be greater than zero and at most 1.")
     else:
+        standard_charge = charge_state(options.get("standard_charge_state", ""), "Standard")
         standard_temperature = validate_temperature(options.get("standard_temperature", "20"), "Standard")
         standard = make_target(simulation["standard"])
         layer = standard["layers"][0]
@@ -121,9 +136,9 @@ def _simulate(
         standard_integral = calc_curve.compute_yield(standard, x, y, z2, resonance["Off-resonance"])
         if not np.isfinite(standard_integral) or standard_integral == 0:
             raise ValueError(f"Standard yield integral is invalid ({standard_integral}).")
-        normalization = float(options["standard_yield"]) / standard_integral
-        if not np.isfinite(normalization):
-            raise ValueError("Standard yield must be finite.")
+        normalization = float(options["standard_yield"]) / (standard_integral * counts_per_microcoulomb_factor(standard_charge))
+        if not np.isfinite(normalization) or not 0 < normalization <= 1:
+            raise ValueError("The standard-derived K factor must be greater than zero and at most 1.")
 
     target = make_target(simulation["target"])
     target.normalize_all_layers()
@@ -136,5 +151,5 @@ def _simulate(
             saveData=path is not None, savepath=str(path) if path is not None else None,
             temperature_c=target_temperature, **broadening_arguments,
         )
-        yields.append(float(normalization * calc_curve.compute_yield(target, x, y, z2, resonance["Off-resonance"])))
+        yields.append(float(normalization * counts_per_microcoulomb_factor(target_charge) * calc_curve.compute_yield(target, x, y, z2, resonance["Off-resonance"])))
     return SimulationResult([energy + offset for energy in incident_energies], yields, normalization, standard_stopping)
