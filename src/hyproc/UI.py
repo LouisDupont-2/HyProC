@@ -892,8 +892,8 @@ class GUI_App(tk.Tk):
             "options": {
                 "standard_yield": self.std_Yield_entry.get(),
                 "manual_k_factor": manual_k,
-                "standard_charge_state": self.standard_charge_entry.get(),
-                "target_charge_state": self.target_charge_entry.get(),
+                "standard_charge_state": self.standard_charge_entry.get().removesuffix("+"),
+                "target_charge_state": self.target_charge_entry.get().removesuffix("+"),
                 "target_temperature": self.target_temperature_entry.get(),
                 "standard_temperature": self.standard_temperature_entry.get(),
                 "beam_width": self.beamSD_entry.get(),
@@ -1116,10 +1116,8 @@ class GUI_App(tk.Tk):
         self.std_Yield_entry.delete(0, tk.END)
         self.std_Yield_entry.insert(0, options["standard_yield"])
         self.standard_charge_entry.state(["!disabled"])
-        self.standard_charge_entry.delete(0, tk.END)
-        self.standard_charge_entry.insert(0, standard_charge)
-        self.target_charge_entry.delete(0, tk.END)
-        self.target_charge_entry.insert(0, target_charge)
+        self.standard_charge_entry.set(f"{standard_charge}+" if standard_charge else "")
+        self.target_charge_entry.set(f"{target_charge}+" if target_charge else "")
         self._manual_k_original_value = None
         self._manual_k_display_value = None
         self.manual_k_entry.delete(0, tk.END)
