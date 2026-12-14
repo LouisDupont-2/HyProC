@@ -156,9 +156,9 @@ After a successful calculation, the simulated curve is plotted and the elapsed c
 Opens a separate plot of the hydrogen depth profile derived from the current target.
 
 \subsection{Standard and K factor}
-The Standard panel contains an optional manual K factor, the measured standard yield in Counts/$\mu$C, and Load/Save buttons for the standard. Entering a positive manual K factor bypasses the standard-based K calculation and disables the standard controls. 
+The Standard panel contains an optional manual K factor, the measured standard yield in Counts/$\mu$C, the standard beam charge state, and Load/Save buttons for the standard. A manual K factor greater than zero and at most one bypasses the standard-based K calculation and disables the standard controls.
 
-Without a manual K factor, load a standard and enter its measured yield and temperature in °C. The temperature defaults to 20 °C and is disabled when a manual K factor is entered. A standard should be uniform; if the JSON file contains multiple layers, HyProC asks which layer to retain. The standard is treated as one layer with a fixed areal density of 1500 TFU. Its yield is evaluated at $E_R+100\,\Gamma_R$ when calculating K. 
+Without a manual K factor, load a standard and enter its measured yield, positive integer charge state and temperature in °C. The temperature defaults to 20 °C and is disabled when a manual K factor is entered. A standard should be uniform; if the JSON file contains multiple layers, HyProC asks which layer to retain. The standard is treated as one layer with a fixed areal density of 1500 TFU. Its yield is evaluated at $E_R+100\,\Gamma_R$ when calculating K. Older simulation files prompt for the standard and target charge states on loading; any legacy manual K is cleared because its units differ.
 
 See section~\ref{sec:efficiency} for details on the $K$ factor and standard.
 
@@ -168,6 +168,7 @@ The Options panel controls the physical models and output:
     \item \textbf{Stopping model:} SCS-25-Solid (the default) or SRIM (see section \ref{sec:stopping}).
     \item \textbf{Straggling model:} None, Rud, Rud corr, or Bohr (the default).
     \item \textbf{Target temperature (°C):} Temperature used for thermal Doppler broadening; defaults to 20 °C. Temperatures must be finite and at least $-273.15$ °C.
+    \item \textbf{Target charge state (+):} Positive integer beam charge state for the target measurement. It can differ from the standard charge state.
     \item \textbf{Beam width SD (keV):} Standard deviation of the incident ion beam energy distribution (assumed to be gaussian). If set to 0, the beam is considered mono-energetic.
     \item \textbf{Offset (keV):} Energy offset used for the calculation and reversed for displayed curve energies.
     \item \textbf{Quantum Doppler:} Includes or omits the quantum Doppler contribution.
@@ -295,10 +296,10 @@ Note that for small energy loss and thin layers, the straggling isn't gaussian. 
 \subsection{Excitation curve and broadenings}
 HyProC calculates the excitation curve for a given target and incident energy range. The yield $Y(E_i)$ (expressed in Counts/µC) at each incident energy $E_i$ is obtained by integrating the product of the instrument function $F(E,E_i,x)$ and the hydrogen depth profile $n_\text{H}(x)$ over the target depth:
 \begin{equation}
-    Y(E_i) = K \int_{0}^{\infty} F(E,E_i,x) \, n_\text{H}(x)\, dx
+    Y(E_i) = K C(q) \int_{0}^{\infty} F(E,E_i,x) \, n_\text{H}(x)\, dx
     \label{eq:yield}
 \end{equation}
-with 
+Here $q$ is the positive charge state and $C(q)=10^{-17}/(qe)$ converts an integral expressed in barn, TFU, and atomic percent to counts per $\mu$C; $e$ is the elementary charge in coulombs. The standard and target use their respective charge states. With
 \begin{equation}
     F(E, E_i, x) =  \sigma(E) \ast B(E,E_i) \ast D(E) \ast T_\mathrm{D}(E) \ast S_\text{EL}(E,x)
 \end{equation}
@@ -359,11 +360,11 @@ The broadening data can be visualised using the broadplotter.py script (recommen
 
 \subsection{Standard/CRM}
 \label{sec:efficiency}
-The constant $K$ in equation (\ref{eq:yield}) represents the efficiency of the experimental system which includes the intrinsic efficiency of the detector as well as its solid angle. Its maximum value is 4$\pi$ (12.57).
+The dimensionless constant $K$ in equation (\ref{eq:yield}) represents the probability of detecting the relevant emission for a total cross section. It includes the intrinsic detector efficiency and solid angle and is at most 1. For isotropic emission and uniform intrinsic efficiency $\varepsilon$, $K=\varepsilon\Omega/(4\pi)$.
 
 It is on paper possible to obtain those two quantities to calculate $K$, but it is quite challenging in practice. To circumvent this issue, a measurement is made on a standard sample, also called CRM (Certified Reference Material). It is a sample whose composition is stable under irradiation, depth-uniform and very accurately known. This allows to invert equation (\ref{eq:yield}) and obtain a value for $K$:
 \begin{equation}
-    K = Y^\text{std}(E_i)\ / \int_{0}^{\infty} F^\text{std}(E,E_i,x) \, n_H^\text{std}(x)\, dx
+    K = Y^\text{std}(E_i)\ / \left[C(q_\mathrm{std})\int_{0}^{\infty} F^\text{std}(E,E_i,x) \, n_H^\text{std}(x)\, dx\right]
 \end{equation}
 which then can be plugged back into equation (\ref{eq:yield}) for a sample of interest.
 
@@ -373,7 +374,7 @@ When using a standard to calculate $K$, the program evaluates the integral at an
 \[
     E_i = E_R + 100\,\Gamma_R,
 \]
-with energies in keV. Enter the measured standard yield at this energy in the Standard panel; exclude any non-resonant background. Alternatively, the user can manually enter a positive manual $K$ factor in the $K$ factor field, disabling standard inputs and controls and skipping the $K$ calculation.
+with energies in keV. Enter the measured standard yield at this energy in the Standard panel; exclude any non-resonant background. Alternatively, enter a physical $K$ in the range $0<K\leq 1$, disabling standard inputs and skipping the $K$ calculation.
 
 \subsection{Results: Chi-square test}
 When a simulated excitation curve is generated, the program compares it with the experimental curve over the selected energy bounds. The simulated yields are interpolated at the experimental energies where necessary. The value displayed in the "Chi-squared history" graph is the mean squared residual (called chi-squared by the application):
