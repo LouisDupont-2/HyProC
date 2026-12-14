@@ -265,6 +265,10 @@ def create_widgets(self):
         self.std_Yield_entry = ttk.Entry(self.std_frame, width=10)
         self.std_Yield_entry.grid(row=1, column=1, padx=std_field_padding, pady=std_row_padding, sticky='we')
 
+        ttk.Label(self.std_frame, text="Charge state (+):").grid(row=4, column=0, padx=std_label_padding, pady=std_row_padding, sticky='w')
+        self.standard_charge_entry = ttk.Entry(self.std_frame, width=10)
+        self.standard_charge_entry.grid(row=4, column=1, padx=std_field_padding, pady=std_row_padding, sticky='we')
+
         ttk.Label(self.std_frame, text="Temperature (°C):").grid(row=2, column=0, padx=std_label_padding, pady=std_row_padding, ipadx=10, sticky='w')
         self.standard_temperature_entry = ttk.Entry(self.std_frame, width=10)
         self.standard_temperature_entry.grid(row=2, column=1, padx=std_field_padding, pady=std_row_padding, sticky='we')
@@ -311,6 +315,10 @@ def create_widgets(self):
         self.target_temperature_entry = ttk.Entry(self.options_frame1, width=8)
         self.target_temperature_entry.grid(row=2, column=1, padx=field_padding, pady=row_padding, sticky='e')
         self.target_temperature_entry.insert(0, "20")
+
+        ttk.Label(self.options_frame1, text="Target charge state (+):").grid(row=5, column=0, padx=label_padding, pady=row_padding, sticky='e')
+        self.target_charge_entry = ttk.Entry(self.options_frame1, width=8)
+        self.target_charge_entry.grid(row=5, column=1, padx=field_padding, pady=row_padding, sticky='e')
 
         ttk.Label(self.options_frame1, text="Beam width SD (keV):").grid(row=3, column=0, padx=label_padding, pady=row_padding, sticky='e')
         self.beamSD_entry = ttk.Entry(self.options_frame1, width=8)

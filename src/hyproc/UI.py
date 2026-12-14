@@ -1,4 +1,5 @@
 import tkinter as tk
+import copy
 from tkinter import filedialog, messagebox,ttk
 import periodictable
 import json
@@ -22,12 +23,13 @@ from . import UI_geometry
 from . import calc_stopping
 from . import calc_curve
 from .resources import find_resource
-from .simulation import _simulate, energy_values, projectile_arguments
+from .simulation import _simulate, charge_state, energy_values, projectile_arguments
 from .simulation_io import load_simulation, make_target, save_simulation, validate_physics, validate_temperature
 from .dialog_energy_range import EnergyRangeDialog
 from .dialog_settings import SettingsDialog
 from .dialog_reaction import ReactionDialog
 from .dialog_import import CurveImportDialog
+from .dialog_charge_state import ChargeStateDialog
 from .curve_import import read_curve_tables, validate_curve
 
 STRAGGLING_MODELS = ("None", "Rud", "Rud corr", "Bohr")
@@ -866,7 +868,7 @@ class GUI_App(tk.Tk):
         manual_k = self.manual_k_entry.get()
         if manual_k == self._manual_k_display_value and self._manual_k_original_value is not None:
             manual_k = self._manual_k_original_value
-        return {
+        document = {
             "format": "HyProC simulation",
             "version": 1,
             "saved_at": datetime.now().isoformat(timespec="seconds"),
@@ -890,6 +892,8 @@ class GUI_App(tk.Tk):
             "options": {
                 "standard_yield": self.std_Yield_entry.get(),
                 "manual_k_factor": manual_k,
+                "standard_charge_state": self.standard_charge_entry.get(),
+                "target_charge_state": self.target_charge_entry.get(),
                 "target_temperature": self.target_temperature_entry.get(),
                 "standard_temperature": self.standard_temperature_entry.get(),
                 "beam_width": self.beamSD_entry.get(),
@@ -910,6 +914,17 @@ class GUI_App(tk.Tk):
                 "step_size": getattr(self, "energy_step_size", 1.0),
             },
         }
+        # Retain unknown fields from a loaded simulation, including nested extensions.
+        def merge(existing, current):
+            for key, value in current.items():
+                if isinstance(value, dict) and isinstance(existing.get(key), dict):
+                    merge(existing[key], value)
+                else:
+                    existing[key] = value
+            return existing
+        result = merge(copy.deepcopy(getattr(self, "_loaded_simulation", {})), document)
+        result["options"].pop("track_target_changes", None)  # Obsolete setting.
+        return result
 
     def load_simulation(self)->None:
         file_path = filedialog.askopenfilename(
@@ -1046,9 +1061,25 @@ class GUI_App(tk.Tk):
                 raise ValueError("Saved reaction and resonance settings must both be present.")
             if reaction is not None:
                 reaction, resonance = validate_physics(reaction, resonance)
+            legacy_charges = "standard_charge_state" not in options or "target_charge_state" not in options
+            standard_charge = options.get("standard_charge_state", "")
+            target_charge = options.get("target_charge_state", "")
+            if not isinstance(standard_charge, str) or not isinstance(target_charge, str):
+                raise ValueError("Saved charge states must be strings.")
+            if standard_charge.strip():
+                charge_state(standard_charge, "Standard")
+            if target_charge.strip():
+                charge_state(target_charge, "Target")
         except (OSError, json.JSONDecodeError, AttributeError, KeyError, TypeError, ValueError) as e:
             messagebox.showerror("Load Simulation", f"Couldn't load the simulation.\n\n{e}")
             return
+
+        if legacy_charges:
+            answer = ChargeStateDialog(self, title="Charge states for older simulation").result
+            if answer is None:
+                return
+            standard_charge, target_charge = answer
+            manual_k_factor = ""
 
         if reaction is not None:
             try:
@@ -1067,6 +1098,7 @@ class GUI_App(tk.Tk):
                 return
 
         self.target = target
+        self._loaded_simulation = copy.deepcopy(data)
         self.std_target = standard
         self.exp_energy = exp_energy
         self.ec_yield = ec_yield
@@ -1083,6 +1115,11 @@ class GUI_App(tk.Tk):
 
         self.std_Yield_entry.delete(0, tk.END)
         self.std_Yield_entry.insert(0, options["standard_yield"])
+        self.standard_charge_entry.state(["!disabled"])
+        self.standard_charge_entry.delete(0, tk.END)
+        self.standard_charge_entry.insert(0, standard_charge)
+        self.target_charge_entry.delete(0, tk.END)
+        self.target_charge_entry.insert(0, target_charge)
         self._manual_k_original_value = None
         self._manual_k_display_value = None
         self.manual_k_entry.delete(0, tk.END)

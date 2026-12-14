@@ -114,12 +114,12 @@ If you installed HyProC in `.venv` and prefer to run it without activation, use:
 
 ## Try an example
 
-In the desktop app, choose **File → Load simulation**, open one of the JSON simulation files located in the `examples/` folder, and click **Run Calculation**. The example uses SCS-25-Solid for stopping cross-sections and thus runs without SRIM.
+In the desktop app, choose **File → Load simulation** and open a JSON simulation in `examples/`. For an older file, enter the charge states used for the standard and target when prompted, then click **Run Calculation**. The example uses SCS-25-Solid for stopping cross-sections and thus runs without SRIM. Save the migrated simulation before running it with the CLI.
 
 From the HyProC folder, use `hyproc` if you installed it in your current Python environment or activated .venv in this PowerShell window.
 
 ```powershell
-hyproc simulate "examples/15N on 1H - a-SiH16 SiO2 Si(sub) sample.json" --output rerun.json
+hyproc simulate "my-migrated-simulation.json" --output rerun.json
 ```
 
 If you installed HyProC in `.venv` and haven’t activated it, replace ``hyproc`` with ``.\.venv\Scripts\hyproc.exe``.
@@ -128,8 +128,7 @@ If you installed HyProC in `.venv` and haven’t activated it, replace ``hyproc`
 
 1. Open **Reaction** and define the projectile and target atomic and mass numbers, the laboratory-frame resonance energy and width, and either the peak cross section or the centre-of-mass resonance strength. In strength mode the calculated peak cross section is displayed.
 2. Create or load the layered target.
-3. Create or load a standard and enter its measured yield, or enter a manual
-   K factor.
+3. Enter the target beam charge state. Create or load a standard and enter its measured yield and beam charge state, or enter a manual physical K factor between 0 and 1. The standard and target may have different charge states.
 4. Choose the stopping model and calculation options.
 5. Load an experimental excitation curve, or define a custom energy range.
 6. Run the calculation and compare the curves. Adjust the target and options
@@ -137,6 +136,8 @@ If you installed HyProC in `.venv` and haven’t activated it, replace ``hyproc`
 7. If a target change produces a worse fit, the previous target can be restored by clicking the corresponding Chi-squared history entry 
    and confirming the restore.
 8. Save the simulation to resume it later, or export the simulated curve.
+
+Yields are in counts/µC. K is the dimensionless detection probability for the total cross section. Older simulations lack charge states: the GUI asks for them when loading and clears any legacy manual K, which used different units. For headless use, first migrate and save the file in the GUI, or add `target_charge_state` and `standard_charge_state` under `options` and replace the old manual K with a physical value. No charge state is assumed.
 
 See the [manual](manual/HyProC_Manual.pdf) for input formats, units, model
 details, and the full workflow.

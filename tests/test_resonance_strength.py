@@ -79,7 +79,7 @@ class ResonanceStrengthTests(unittest.TestCase):
             "reaction": REACTION, "resonance": {**STRENGTH, "Sigma": 999},
             "target": target, "standard": target,
             "options": {"offset": 0, "beam_width": 1, "stopping_model": "SCS-25-Solid",
-                        "straggling_model": "None", "doppler": False, "manual_k_factor": "1"},
+                        "straggling_model": "None", "doppler": False, "manual_k_factor": "1", "target_charge_state": "3"},
             "simulated_curve": {"energy": [429]}, "experimental_curve": {"energy": []},
         }
         x, y = np.array([0., 1., 2.]), np.zeros(3)

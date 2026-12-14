@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("Choose an output file different from the input simulation.")
         simulation = load_simulation(args.simulation)
         result = simulate(simulation, srim_path=args.srim_path)
-        simulation["simulated_curve"] = {"energy": result.energy, "yield": result.yield_values}
+        simulation["simulated_curve"].update({"energy": result.energy, "yield": result.yield_values})
         simulation["saved_at"] = datetime.now().isoformat(timespec="seconds")
         save_simulation(args.output, simulation)
     except (OSError, AttributeError, IndexError, KeyError, TypeError, ValueError) as error:

@@ -40,7 +40,7 @@ def compute_yield(target: Target, x_conv_TFU: NDArray[np.float64], y_conv_TFU: N
         y_conv_TFU (list of float) : Probability values of the broadening profile mapped to thickness.
 
     Returns:
-        integral (float) : Simulated yield (Count/µC).
+        integral (float): Cross-section integral in barn × TFU × atomic percent.
     """
     # Hydrogen concentration vector calculation from target
     cH_x, cH_y = cH_make(target, Z2)
