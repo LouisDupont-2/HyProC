@@ -137,7 +137,7 @@ If you installed HyProC in `.venv` and haven’t activated it, replace ``hyproc`
    and confirming the restore.
 8. Save the simulation to resume it later, or export the simulated curve.
 
-Yields are in counts/µC. K is the dimensionless detection probability for the total cross section. Older simulations lack charge states: the GUI asks for them when loading and clears any legacy manual K, which used different units. For headless use, first migrate and save the file in the GUI, or add `target_charge_state` and `standard_charge_state` under `options` and replace the old manual K with a physical value. No charge state is assumed.
+Yields are in counts/µC. K is the dimensionless detection probability for the total cross section. New GUI sessions default both charge states to 3+; select the values used in the measurements. Older simulations lack charge states: the GUI asks for them when loading and clears any legacy manual K, which used different units. For headless use, first migrate and save the file in the GUI, or add `target_charge_state` and `standard_charge_state` under `options` and replace the old manual K with a physical value. The headless calculation requires the relevant charge states and does not assume a default.
 
 See the [manual](manual/HyProC_Manual.pdf) for input formats, units, model
 details, and the full workflow.
